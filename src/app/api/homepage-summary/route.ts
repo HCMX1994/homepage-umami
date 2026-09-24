@@ -11,7 +11,7 @@ const DOMAIN = 'hcmx1994.github.io';
 const SITE_ID = process.env.HOMEPAGE_WEBSITE_ID || '';
 const ENABLED = process.env.HOMEPAGE_PUBLIC_SUMMARY === '1';
 const HEADERS = {
-  'Access-Control-Allow-Origin': `https://${DOMAIN}`,
+  'Access-Control-Allow-Origin': '*',
   'Content-Type': 'application/json; charset=utf-8',
   'X-Content-Type-Options': 'nosniff',
 };
@@ -47,7 +47,7 @@ select json_build_object(
   'schema_version', 1,
   'source', 'Umami',
   'website_id', {{websiteId::uuid}},
-  'domain', {{domain}},
+  'domain', {{domain::text}},
   'captured_at', {{cutoff}}::timestamptz,
   'started_at', totals.started_at,
   'timezone', 'Europe/London',
@@ -140,7 +140,10 @@ export async function GET(request: Request) {
       ...HEADERS,
       'Cache-Control': 'public, max-age=30, s-maxage=60, stale-while-revalidate=60',
     }});
-  } catch {
+  } catch (error) {
+    // Log a diagnostic category only, never SQL, credentials or visitor data.
+    const code = (error as {code?: string})?.code;
+    console.error('homepage-summary failed', code && /^P\d{4}$/.test(code) ? code : 'aggregate-validation');
     // The homepage keeps its last verified snapshot instead of replacing it with zero.
     return new Response(JSON.stringify({error: 'Summary temporarily unavailable'}), {
       status: 503, headers: {...HEADERS, 'Cache-Control': 'no-store'},
