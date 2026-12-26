@@ -81,6 +81,12 @@ export async function POST(request: Request) {
     }
 
     const { type, payload } = body;
+    // This endpoint serves the single GitHub Pages site and browser tracker.
+    if (!request.headers.get('x-homepage-client-ip') ||
+        payload.website !== process.env.HOMEPAGE_WEBSITE_ID ||
+        payload.hostname !== 'hcmx1994.github.io' || payload.ip || payload.userAgent) {
+      return forbidden();
+    }
 
     const {
       website: websiteId,

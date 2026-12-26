@@ -92,6 +92,15 @@ export async function getLocation(ip: string = '', headers: Headers, skipHeaders
     return null;
   }
 
+  // This collector receives geography from the Netlify edge, without a local MMDB.
+  if (headers.has('x-homepage-client-ip')) {
+    const country = headers.get('x-homepage-country');
+    if (!country || !/^[A-Z]{2}$/.test(country)) return null;
+    const region = headers.get('x-homepage-region');
+    const city = headers.get('x-homepage-city');
+    return { country, region: region ? getRegionCode(country, region) : undefined, city: city || undefined };
+  }
+
   if (!skipHeaders && !process.env.SKIP_LOCATION_HEADERS) {
     for (const provider of PROVIDER_HEADERS) {
       const countryHeader = headers.get(provider.countryHeader);
@@ -135,7 +144,7 @@ export async function getLocation(ip: string = '', headers: Headers, skipHeaders
 
 export async function getClientInfo(request: Request, payload: Record<string, any>) {
   const userAgent = payload?.userAgent || request.headers.get('user-agent');
-  const ip = payload?.ip || getIpAddress(request.headers);
+  const ip = stripPort(request.headers.get('x-homepage-client-ip')) || getIpAddress(request.headers);
   const location = await getLocation(ip, request.headers, !!payload?.ip);
   const country = safeDecodeURIComponent(location?.country);
   const region = safeDecodeURIComponent(location?.region);

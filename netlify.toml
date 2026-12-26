@@ -1,5 +1,18 @@
-[functions]
-included_files = ["node_modules/.geo/**"]
+[build]
+command = "node --test tests/netlify-edge.test.mjs && DATABASE_URL=postgresql://localhost:5432/build_only pnpm run build:docker"
+publish = ".next"
+
+[build.environment]
+NODE_VERSION = "24"
+NEXT_TELEMETRY_DISABLED = "1"
+SKIP_BUILD_GEO = "1"
+HOMEPAGE_WEBSITE_ID = "d8c1f3fa-cb3e-4753-9aba-a78aa9a99836"
+HOMEPAGE_PUBLIC_SUMMARY = "1"
+CLIENT_IP_HEADER = "x-homepage-client-ip"
+
+[[edge_functions]]
+function = "homepage"
+path = "/*"
 
 [[plugins]]
 package = "@netlify/plugin-nextjs"
