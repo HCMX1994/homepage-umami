@@ -105,7 +105,8 @@ async function relationalQuery({
 }: SaveEventArgs) {
   const websiteEventId = uuid();
 
-  await prisma.client.websiteEvent.create({
+  // createMany only returns a count. The collector has no SELECT on website_event.
+  await prisma.client.websiteEvent.createMany({
     data: {
       id: websiteEventId,
       websiteId,

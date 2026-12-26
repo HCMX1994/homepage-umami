@@ -1,5 +1,10 @@
 // This deployment is only the public collector and aggregate map, not an admin UI.
 const origin = 'https://hcmx1994.github.io';
+// Allow for shared university networks. This app serves no page assets.
+export const config = {
+  path: '/*',
+  rateLimit: { windowLimit: 600, windowSize: 60, aggregateBy: ['ip', 'domain'] },
+};
 const preflight = {
   'Access-Control-Allow-Origin': origin,
   'Access-Control-Allow-Headers': 'Content-Type, X-Umami-Website-Id, X-Umami-Hostname, X-Umami-Cache',

@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import edge from '../netlify/edge-functions/homepage.js';
+import edge, { config } from '../netlify/edge-functions/homepage.js';
+
+test('all request paths are guarded, with a per-IP rather than a global cap', () => {
+  assert.equal(config.path, '/*');
+  assert.deepEqual(config.rateLimit, {windowLimit:600, windowSize:60, aggregateBy:['ip','domain']});
+});
 
 const base = 'https://example.netlify.app';
 const origin = 'https://hcmx1994.github.io';

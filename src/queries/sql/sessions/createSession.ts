@@ -50,7 +50,7 @@ export async function createSession(data: Prisma.SessionCreateInput) {
       {{distinctId}},
       {{createdAt}}
     )
-    on conflict (session_id) do nothing
+    on conflict do nothing
     `,
     normalizedData,
     FUNCTION_NAME,

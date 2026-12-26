@@ -7,7 +7,7 @@ import { getSalt, hash, secret, uuid } from '@/lib/crypto';
 import { getClientInfo, hasBlockedIp } from '@/lib/detect';
 import { truncateString } from '@/lib/format';
 import { createToken, parseToken } from '@/lib/jwt';
-import { fetchWebsite } from '@/lib/load';
+import prisma from '@/lib/prisma';
 import { parseRequest } from '@/lib/request';
 import { badRequest, forbidden, json, serverError } from '@/lib/response';
 import { anyObjectParam, urlOrPathParam } from '@/lib/schema';
@@ -82,9 +82,14 @@ export async function POST(request: Request) {
 
     const { type, payload } = body;
     // This endpoint serves the single GitHub Pages site and browser tracker.
-    if (!request.headers.get('x-homepage-client-ip') ||
-        payload.website !== process.env.HOMEPAGE_WEBSITE_ID ||
-        payload.hostname !== 'hcmx1994.github.io' || payload.ip || payload.userAgent) {
+    if (
+      !request.headers.get('x-homepage-client-ip') ||
+      !payload.website || payload.website !== process.env.HOMEPAGE_WEBSITE_ID ||
+      payload.hostname !== 'hcmx1994.github.io' ||
+      type !== COLLECTION_TYPE.event || !payload.url ||
+      new URL(payload.url, 'https://hcmx1994.github.io').origin !== 'https://hcmx1994.github.io' ||
+      ['ip', 'userAgent', 'data', 'name', 'id', 'timestamp'].some(key => payload[key] != null)
+    ) {
       return forbidden();
     }
 
@@ -121,14 +126,18 @@ export async function POST(request: Request) {
       if (cacheHeader) {
         const result = await parseToken(cacheHeader, secret());
 
-        if (result?.type === CACHE_TOKEN_TYPE) {
+        if (result?.type === CACHE_TOKEN_TYPE && result.websiteId === websiteId) {
           cache = result;
         }
       }
 
       // Find website
       if (!cache?.websiteId) {
-        const website = await fetchWebsite(websiteId);
+        // Do not fetch dashboard settings or share links for a public pageview.
+        const website = await prisma.client.website.findFirst({
+          where: { id: websiteId, domain: 'hcmx1994.github.io', deletedAt: null },
+          select: { id: true },
+        });
 
         if (!website) {
           return badRequest({ message: 'Website not found.' });
@@ -388,6 +397,8 @@ export async function POST(request: Request) {
 
     return json({ cache: token, sessionId, visitId });
   } catch (e) {
-    return serverError(e);
+    const code = (e as { code?: string })?.code;
+    console.error('homepage pageview failed', code && /^P\d{4}$/.test(code) ? code : 'collector');
+    return serverError();
   }
 }
